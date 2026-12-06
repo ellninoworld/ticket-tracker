@@ -1,11 +1,36 @@
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 Category = Literal["Hardware", "Software", "Network", "Account", "Other"]
 Priority = Literal["Low", "Medium", "High"]
 Status = Literal["Open", "In Progress", "Resolved", "Closed"]
+
+
+class UserCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=72)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    role: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
 
 
 class TicketCreate(BaseModel):
@@ -13,8 +38,6 @@ class TicketCreate(BaseModel):
     description: str = Field(min_length=3)
     category: Category
     priority: Priority = "Medium"
-    # Temporary: once login exists, this comes from the logged-in user.
-    requester_id: int
 
 
 class TicketUpdate(BaseModel):
@@ -25,8 +48,6 @@ class TicketUpdate(BaseModel):
 
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1)
-    # Temporary: once login exists, this comes from the logged-in user.
-    author_id: int
 
 
 class CommentOut(BaseModel):

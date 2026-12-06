@@ -7,22 +7,27 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import get_db
+from ..deps import get_current_user, require_agent
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
-def get_ticket_or_404(db: Session, ticket_id: int) -> models.Ticket:
+def get_visible_ticket_or_404(db: Session, ticket_id: int, user: models.User) -> models.Ticket:
+    """Agents can see every ticket. Requesters only see their own.
+    We return 404 (not 403) so a requester cannot even tell that another ticket exists."""
     ticket = db.get(models.Ticket, ticket_id)
-    if ticket is None:
+    if ticket is None or (user.role != "agent" and ticket.requester_id != user.id):
         raise HTTPException(status_code=404, detail="Ticket not found")
     return ticket
 
 
 @router.post("", response_model=schemas.TicketOut, status_code=201)
-def create_ticket(data: schemas.TicketCreate, db: Session = Depends(get_db)):
-    if db.get(models.User, data.requester_id) is None:
-        raise HTTPException(status_code=404, detail="Requester not found")
-    ticket = models.Ticket(**data.model_dump())
+def create_ticket(
+    data: schemas.TicketCreate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    ticket = models.Ticket(**data.model_dump(), requester_id=user.id)
     db.add(ticket)
     db.commit()
     db.refresh(ticket)
@@ -35,8 +40,11 @@ def list_tickets(
     priority: Optional[str] = None,
     q: Optional[str] = None,
     db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
 ):
     stmt = select(models.Ticket).order_by(models.Ticket.id.desc())
+    if user.role != "agent":
+        stmt = stmt.where(models.Ticket.requester_id == user.id)
     if status:
         stmt = stmt.where(models.Ticket.status == status)
     if priority:
@@ -50,15 +58,22 @@ def list_tickets(
 
 
 @router.get("/{ticket_id}", response_model=schemas.TicketDetail)
-def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
-    return get_ticket_or_404(db, ticket_id)
+def get_ticket(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    return get_visible_ticket_or_404(db, ticket_id, user)
 
 
 @router.patch("/{ticket_id}", response_model=schemas.TicketOut)
 def update_ticket(
-    ticket_id: int, data: schemas.TicketUpdate, db: Session = Depends(get_db)
+    ticket_id: int,
+    data: schemas.TicketUpdate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(require_agent),
 ):
-    ticket = get_ticket_or_404(db, ticket_id)
+    ticket = get_visible_ticket_or_404(db, ticket_id, user)
     changes = data.model_dump(exclude_unset=True)
 
     if "assignee_id" in changes and changes["assignee_id"] is not None:
@@ -84,12 +99,13 @@ def update_ticket(
 
 @router.post("/{ticket_id}/comments", response_model=schemas.CommentOut, status_code=201)
 def add_comment(
-    ticket_id: int, data: schemas.CommentCreate, db: Session = Depends(get_db)
+    ticket_id: int,
+    data: schemas.CommentCreate,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
 ):
-    get_ticket_or_404(db, ticket_id)
-    if db.get(models.User, data.author_id) is None:
-        raise HTTPException(status_code=404, detail="Author not found")
-    comment = models.Comment(ticket_id=ticket_id, **data.model_dump())
+    get_visible_ticket_or_404(db, ticket_id, user)
+    comment = models.Comment(ticket_id=ticket_id, author_id=user.id, body=data.body)
     db.add(comment)
     db.commit()
     db.refresh(comment)

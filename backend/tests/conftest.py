@@ -7,6 +7,10 @@ from sqlalchemy.pool import StaticPool
 from app import models
 from app.database import Base, get_db
 from app.main import app
+from app.security import create_access_token, hash_password
+
+PASSWORD = "password123"
+PASSWORD_HASH = hash_password(PASSWORD)  # computed once, because hashing is slow on purpose
 
 
 @pytest.fixture()
@@ -19,10 +23,13 @@ def client():
     Base.metadata.create_all(bind=engine)
 
     with TestingSession() as db:
-        db.add(models.User(name="Requester", email="r@example.com",
-                           password_hash="x", role="requester"))
-        db.add(models.User(name="Agent", email="a@example.com",
-                           password_hash="x", role="agent"))
+        # id 1: requester, id 2: another requester, id 3: agent
+        db.add(models.User(name="Requester", email="r1@example.com",
+                           password_hash=PASSWORD_HASH, role="requester"))
+        db.add(models.User(name="Other Requester", email="r2@example.com",
+                           password_hash=PASSWORD_HASH, role="requester"))
+        db.add(models.User(name="Agent", email="agent@example.com",
+                           password_hash=PASSWORD_HASH, role="agent"))
         db.commit()
 
     def override_get_db():
@@ -35,3 +42,22 @@ def client():
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def headers_for(user_id: int) -> dict:
+    return {"Authorization": f"Bearer {create_access_token(user_id)}"}
+
+
+@pytest.fixture()
+def requester(client):
+    return headers_for(1)
+
+
+@pytest.fixture()
+def other_requester(client):
+    return headers_for(2)
+
+
+@pytest.fixture()
+def agent(client):
+    return headers_for(3)

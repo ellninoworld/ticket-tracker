@@ -1,16 +1,22 @@
-"""Creates two test users. Run once with: python -m app.seed"""
+"""Creates one test agent for LOCAL development. Run once with: python -m app.seed
+
+Requesters create their own accounts with POST /auth/register.
+Never use this password anywhere real."""
 from . import models
 from .database import Base, SessionLocal, engine
+from .security import hash_password
+
+AGENT_EMAIL = "agent@example.com"
+AGENT_PASSWORD = "ChangeMe123!"
 
 Base.metadata.create_all(bind=engine)
 
 with SessionLocal() as db:
-    if db.query(models.User).count() == 0:
-        db.add(models.User(name="Test Requester", email="requester@example.com",
-                           password_hash="not-a-real-hash", role="requester"))
-        db.add(models.User(name="Test Agent", email="agent@example.com",
-                           password_hash="not-a-real-hash", role="agent"))
-        db.commit()
-        print("Created 2 test users (ids 1 and 2).")
+    exists = db.query(models.User).filter(models.User.email == AGENT_EMAIL).first()
+    if exists:
+        print("The test agent already exists. Nothing to do.")
     else:
-        print("Users already exist. Nothing to do.")
+        db.add(models.User(name="Test Agent", email=AGENT_EMAIL,
+                           password_hash=hash_password(AGENT_PASSWORD), role="agent"))
+        db.commit()
+        print(f"Created test agent: {AGENT_EMAIL} / {AGENT_PASSWORD}")
