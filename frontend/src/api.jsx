@@ -56,3 +56,13 @@ export function listTickets(filters = {}) {
   const query = params.toString();
   return request(`/tickets${query ? `?${query}` : ""}`);
 }
+
+export const createTicket = (data) => request("/tickets", { method: "POST", body: data });
+
+export const getTicket = (id) => request(`/tickets/${id}`);
+
+export const updateTicket = (id, data) =>
+  request(`/tickets/${id}`, { method: "PATCH", body: data });
+
+export const addComment = (id, body) =>
+  request(`/tickets/${id}/comments`, { method: "POST", body: { body } });

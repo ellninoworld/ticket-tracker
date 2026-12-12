@@ -1,7 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
-import LoginPage from "./Pages/LoginPage";
-import TicketsPage from "./Pages/TicketsPage";
+import LoginPage from "./pages/LoginPage";
+import NewTicketPage from "./pages/NewTicketPage";
+import TicketDetailPage from "./pages/TicketDetailPage";
+import TicketsPage from "./pages/TicketsPage";
 
 // Only lets logged-in users see a page. Everyone else goes to /login.
 function RequireAuth({ children }) {
@@ -21,6 +23,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <TicketsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/tickets/new"
+            element={
+              <RequireAuth>
+                <NewTicketPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/tickets/:id"
+            element={
+              <RequireAuth>
+                <TicketDetailPage />
               </RequireAuth>
             }
           />

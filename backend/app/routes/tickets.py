@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
 from ..database import get_db
@@ -42,7 +42,11 @@ def list_tickets(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    stmt = select(models.Ticket).order_by(models.Ticket.id.desc())
+    stmt = (
+        select(models.Ticket)
+        .options(selectinload(models.Ticket.requester), selectinload(models.Ticket.assignee))
+        .order_by(models.Ticket.id.desc())
+    )
     if user.role != "agent":
         stmt = stmt.where(models.Ticket.requester_id == user.id)
     if status:

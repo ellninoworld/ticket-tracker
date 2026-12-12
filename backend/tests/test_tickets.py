@@ -111,3 +111,22 @@ def test_other_requester_cannot_comment(client, requester, other_requester):
         f"/tickets/{ticket_id}/comments", json={"body": "Hi"}, headers=other_requester
     )
     assert response.status_code == 404
+
+def test_tickets_include_the_names_of_the_people_involved(client, requester, agent):
+    ticket_id = create(client, requester).json()["id"]
+    client.patch(f"/tickets/{ticket_id}", json={"assignee_id": 3}, headers=agent)
+
+    ticket = client.get(f"/tickets/{ticket_id}", headers=requester).json()
+    assert ticket["requester_name"] == "Requester"
+    assert ticket["assignee_name"] == "Agent"
+
+    listed = client.get("/tickets", headers=requester).json()
+    assert listed[0]["requester_name"] == "Requester"
+
+
+def test_comments_include_the_author_name(client, requester, agent):
+    ticket_id = create(client, requester).json()["id"]
+    client.post(f"/tickets/{ticket_id}/comments", json={"body": "On it."}, headers=agent)
+
+    comment = client.get(f"/tickets/{ticket_id}", headers=requester).json()["comments"][0]
+    assert comment["author_name"] == "Agent"

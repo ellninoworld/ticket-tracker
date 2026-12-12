@@ -39,6 +39,16 @@ class Ticket(Base):
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan"
     )
+    requester: Mapped["User"] = relationship(foreign_keys=[requester_id])
+    assignee: Mapped[Optional["User"]] = relationship(foreign_keys=[assignee_id])
+
+    @property
+    def requester_name(self) -> str:
+        return self.requester.name
+
+    @property
+    def assignee_name(self) -> Optional[str]:
+        return self.assignee.name if self.assignee else None
 
 
 class Comment(Base):
@@ -51,3 +61,8 @@ class Comment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     ticket: Mapped["Ticket"] = relationship(back_populates="comments")
+    author: Mapped["User"] = relationship()
+
+    @property
+    def author_name(self) -> str:
+        return self.author.name

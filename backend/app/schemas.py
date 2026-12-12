@@ -55,6 +55,7 @@ class CommentOut(BaseModel):
 
     id: int
     author_id: int
+    author_name: str
     body: str
     created_at: datetime
 
@@ -69,7 +70,9 @@ class TicketOut(BaseModel):
     priority: str
     status: str
     requester_id: int
+    requester_name: str
     assignee_id: Optional[int]
+    assignee_name: Optional[str]
     resolution_note: Optional[str]
     created_at: datetime
     updated_at: datetime
