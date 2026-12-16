@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { register } from "../Api";
+import { register } from "../api";
 import { useAuth } from "../AuthContext";
 
 export default function LoginPage() {

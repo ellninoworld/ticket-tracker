@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { addComment, getTicket, updateTicket } from "../Api";
+import { addComment, getTicket, updateTicket } from "../api";
 import { useAuth } from "../AuthContext";
 
 const STATUSES = ["Open", "In Progress", "Resolved", "Closed"];
